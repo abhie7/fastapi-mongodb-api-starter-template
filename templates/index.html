@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YCW AI API - Real-time Logs Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .dashboard-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(31, 38, 135, 0.37);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+
+        .header h1 {
+            color: #2d3748;
+            margin-bottom: 10px;
+            font-size: 2.5rem;
+            font-weight: 700;
+        }
+
+        .status-bar {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.5);
+            padding: 8px 16px;
+            border-radius: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .status-connected { background-color: #48bb78; }
+        .status-disconnected { background-color: #f56565; }
+        .status-connecting { background-color: #ed8936; }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.7; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .btn-primary {
+            background: rgba(72, 187, 120, 0.8);
+            color: white;
+            border: 1px solid rgba(72, 187, 120, 0.3);
+        }
+
+        .btn-secondary {
+            background: rgba(237, 137, 54, 0.8);
+            color: white;
+            border: 1px solid rgba(237, 137, 54, 0.3);
+        }
+
+        .btn-danger {
+            background: rgba(245, 101, 101, 0.8);
+            color: white;
+            border: 1px solid rgba(245, 101, 101, 0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .filter-section {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .filter-select {
+            padding: 8px 12px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+        }
+
+        .main-content {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 20px;
+            overflow: hidden;
+        }
+
+        .logs-panel {
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .logs-header {
+            padding: 15px 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            color: #e2e8f0;
+            font-weight: 600;
+        }
+
+        .logs-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+
+        .log-entry {
+            display: block;
+            padding: 8px 12px;
+            margin: 2px 0;
+            border-radius: 6px;
+            border-left: 4px solid;
+            transition: all 0.2s ease;
+            opacity: 0;
+            animation: fadeIn 0.3s ease forwards;
+        }
+
+        .log-entry:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateX(5px);
+        }
+
+        .log-info {
+            border-left-color: #3182ce;
+            background: rgba(49, 130, 206, 0.1);
+            color: #90cdf4;
+        }
+
+        .log-warning {
+            border-left-color: #d69e2e;
+            background: rgba(214, 158, 46, 0.1);
+            color: #fbd38d;
+        }
+
+        .log-error {
+            border-left-color: #e53e3e;
+            background: rgba(229, 62, 62, 0.1);
+            color: #fed7d7;
+        }
+
+        .log-debug {
+            border-left-color: #805ad5;
+            background: rgba(128, 90, 213, 0.1);
+            color: #d6bcfa;
+        }
+
+        .log-timestamp {
+            color: #a0aec0;
+            font-size: 11px;
+        }
+
+        .log-message {
+            margin-top: 4px;
+        }
+
+        .log-metadata {
+            font-size: 11px;
+            color: #718096;
+            margin-top: 4px;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .stats-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+
+        .stats-panel h3 {
+            margin-bottom: 15px;
+            color: #2d3748;
+            font-size: 1.2rem;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-item:last-child {
+            border-bottom: none;
+        }
+
+        .stat-label {
+            font-weight: 500;
+            color: #4a5568;
+        }
+
+        .stat-value {
+            font-weight: 700;
+            color: #2d3748;
+            font-size: 1.1rem;
+        }
+
+        .error-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+
+        .error-item {
+            padding: 10px;
+            margin: 8px 0;
+            background: rgba(245, 101, 101, 0.1);
+            border: 1px solid rgba(245, 101, 101, 0.3);
+            border-radius: 8px;
+            font-size: 12px;
+        }
+
+        .error-time {
+            font-weight: 600;
+            color: #e53e3e;
+        }
+
+        .error-message {
+            color: #2d3748;
+            margin-top: 4px;
+        }
+
+        .scrollbar-custom {
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
+        }
+
+        .scrollbar-custom::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .scrollbar-custom::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .scrollbar-custom::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 3px;
+        }
+
+        .scrollbar-custom::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                order: -1;
+            }
+
+            .status-bar {
+                justify-content: center;
+            }
+
+            .controls {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <div class="header">
+            <h1>🚀 YCW AI API Dashboard</h1>
+            <div class="status-bar">
+                <div class="status-item">
+                    <div class="status-dot status-connecting" id="connectionStatus"></div>
+                    <span id="connectionText">Connecting...</span>
+                </div>
+                <div class="status-item">
+                    <span class="stat-label">Environment:</span>
+                    <span class="stat-value" id="environment">Loading...</span>
+                </div>
+                <div class="status-item">
+                    <span class="stat-label">Uptime:</span>
+                    <span class="stat-value" id="uptime">00:00:00</span>
+                </div>
+            </div>
+            <div class="controls">
+                <button class="btn btn-primary" onclick="toggleConnection()">
+                    <span id="connectBtn">Connect</span>
+                </button>
+                <button class="btn btn-secondary" onclick="pauseLogs()">
+                    <span id="pauseBtn">Pause</span>
+                </button>
+                <button class="btn btn-danger" onclick="clearLogs()">Clear Logs</button>
+                <div class="filter-section">
+                    <select class="filter-select" id="logLevel" onchange="filterLogs()">
+                        <option value="all">All Levels</option>
+                        <option value="error">Errors Only</option>
+                        <option value="warning">Warnings+</option>
+                        <option value="info">Info+</option>
+                        <option value="debug">Debug+</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="logs-panel">
+                <div class="logs-header">
+                    📋 Real-time Logs <span id="logCount">(0)</span>
+                </div>
+                <div class="logs-content scrollbar-custom" id="logsContainer">
+                    <div class="log-entry log-info">
+                        <div class="log-timestamp">Waiting for connection...</div>
+                        <div class="log-message">Ready to receive logs from YCW AI API</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar">
+                <div class="stats-panel">
+                    <h3>📊 Statistics</h3>
+                    <div class="stat-item">
+                        <span class="stat-label">Total Requests</span>
+                        <span class="stat-value" id="totalRequests">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Errors</span>
+                        <span class="stat-value" id="errorCount">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Warnings</span>
+                        <span class="stat-value" id="warningCount">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Active Users</span>
+                        <span class="stat-value" id="activeUsers">0</span>
+                    </div>
+                </div>
+
+                <div class="error-panel">
+                    <h3>🚨 Recent Errors</h3>
+                    <div id="recentErrors">
+                        <div style="text-align: center; color: #48bb78; padding: 20px;">
+                            No recent errors 🎉
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class LogsDashboard {
+            constructor() {
+                this.eventSource = null;
+                this.isConnected = false;
+                this.isPaused = false;
+                this.logs = [];
+                this.stats = {
+                    totalRequests: 0,
+                    errors: 0,
+                    warnings: 0,
+                    activeUsers: 0
+                };
+                this.startTime = new Date();
+                this.maxLogs = 1000;
+                this.recentErrors = [];
+
+                this.initializeElements();
+                this.startUptimeTimer();
+                this.connect();
+            }
+
+            initializeElements() {
+                this.elements = {
+                    connectionStatus: document.getElementById('connectionStatus'),
+                    connectionText: document.getElementById('connectionText'),
+                    connectBtn: document.getElementById('connectBtn'),
+                    pauseBtn: document.getElementById('pauseBtn'),
+                    logsContainer: document.getElementById('logsContainer'),
+                    logCount: document.getElementById('logCount'),
+                    environment: document.getElementById('environment'),
+                    uptime: document.getElementById('uptime'),
+                    totalRequests: document.getElementById('totalRequests'),
+                    errorCount: document.getElementById('errorCount'),
+                    warningCount: document.getElementById('warningCount'),
+                    activeUsers: document.getElementById('activeUsers'),
+                    recentErrors: document.getElementById('recentErrors'),
+                    logLevel: document.getElementById('logLevel')
+                };
+            }
+
+            connect() {
+                if (this.eventSource) {
+                    this.eventSource.close();
+                }
+
+                this.updateConnectionStatus('connecting', 'Connecting...');
+
+                try {
+                    this.eventSource = new EventSource('/logs-stream');
+
+                    this.eventSource.onopen = () => {
+                        this.isConnected = true;
+                        this.updateConnectionStatus('connected', 'Connected');
+                        this.elements.connectBtn.textContent = 'Disconnect';
+                        this.addSystemLog('Connected to log stream', 'info');
+                    };
+
+                    this.eventSource.onmessage = (event) => {
+                        if (!this.isPaused) {
+                            try {
+                                const logData = JSON.parse(event.data);
+                                this.processLog(logData);
+                            } catch (e) {
+                                console.error('Failed to parse log data:', e);
+                            }
+                        }
+                    };
+
+                    this.eventSource.onerror = () => {
+                        this.isConnected = false;
+                        this.updateConnectionStatus('disconnected', 'Connection Lost');
+                        this.elements.connectBtn.textContent = 'Reconnect';
+                        this.addSystemLog('Connection lost. Attempting to reconnect...', 'warning');
+
+                        // Auto-reconnect after 5 seconds
+                        setTimeout(() => {
+                            if (!this.isConnected) {
+                                this.connect();
+                            }
+                        }, 5000);
+                    };
+
+                } catch (error) {
+                    console.error('Failed to establish connection:', error);
+                    this.updateConnectionStatus('disconnected', 'Connection Failed');
+                    this.addSystemLog('Failed to connect to log stream', 'error');
+                }
+            }
+
+            disconnect() {
+                if (this.eventSource) {
+                    this.eventSource.close();
+                    this.eventSource = null;
+                }
+                this.isConnected = false;
+                this.updateConnectionStatus('disconnected', 'Disconnected');
+                this.elements.connectBtn.textContent = 'Connect';
+                this.addSystemLog('Disconnected from log stream', 'info');
+            }
+
+            updateConnectionStatus(status, text) {
+                this.elements.connectionStatus.className = `status-dot status-${status}`;
+                this.elements.connectionText.textContent = text;
+            }
+
+            processLog(logData) {
+                // Update statistics
+                if (logData.event_type === 'request') {
+                    this.stats.totalRequests++;
+                }
+                if (logData.level === 'error') {
+                    this.stats.errors++;
+                    this.addRecentError(logData);
+                }
+                if (logData.level === 'warning') {
+                    this.stats.warnings++;
+                }
+
+                // Add log entry
+                this.addLogEntry(logData);
+                this.updateStats();
+
+                // Update environment if available
+                if (logData.environment) {
+                    this.elements.environment.textContent = logData.environment;
+                }
+            }
+
+            addLogEntry(logData) {
+                const logEntry = this.createLogElement(logData);
+
+                // Add to logs array
+                this.logs.unshift(logData);
+
+                // Limit logs to prevent memory issues
+                if (this.logs.length > this.maxLogs) {
+                    this.logs.pop();
+                    const lastChild = this.elements.logsContainer.lastElementChild;
+                    if (lastChild) {
+                        lastChild.remove();
+                    }
+                }
+
+                // Insert at the top
+                this.elements.logsContainer.insertBefore(logEntry, this.elements.logsContainer.firstChild);
+
+                this.updateLogCount();
+            }
+
+            addSystemLog(message, level = 'info') {
+                const systemLog = {
+                    timestamp: new Date().toISOString(),
+                    level: level,
+                    message: message,
+                    event_type: 'system'
+                };
+                this.addLogEntry(systemLog);
+            }
+
+            createLogElement(logData) {
+                const logEntry = document.createElement('div');
+                logEntry.className = `log-entry log-${logData.level}`;
+
+                const timestamp = new Date(logData.timestamp).toLocaleTimeString();
+                const requestId = logData.request_id ? ` [${logData.request_id.substring(0, 8)}]` : '';
+
+                let metadata = '';
+                if (logData.user_id) metadata += ` User: ${logData.user_id}`;
+                if (logData.path) metadata += ` Path: ${logData.path}`;
+                if (logData.method) metadata += ` ${logData.method}`;
+                if (logData.status_code) metadata += ` (${logData.status_code})`;
+
+                logEntry.innerHTML = `
+                    <div class="log-timestamp">${timestamp}${requestId}</div>
+                    <div class="log-message">${this.escapeHtml(logData.message || logData.event || 'No message')}</div>
+                    ${metadata ? `<div class="log-metadata">${metadata}</div>` : ''}
+                `;
+
+                return logEntry;
+            }
+
+            addRecentError(errorData) {
+                this.recentErrors.unshift({
+                    timestamp: errorData.timestamp,
+                    message: errorData.message || 'Unknown error',
+                    path: errorData.path,
+                    user_id: errorData.user_id
+                });
+
+                // Keep only last 5 errors
+                if (this.recentErrors.length > 5) {
+                    this.recentErrors.pop();
+                }
+
+                this.updateRecentErrors();
+            }
+
+            updateRecentErrors() {
+                if (this.recentErrors.length === 0) {
+                    this.elements.recentErrors.innerHTML = `
+                        <div style="text-align: center; color: #48bb78; padding: 20px;">
+                            No recent errors 🎉
+                        </div>
+                    `;
+                    return;
+                }
+
+                this.elements.recentErrors.innerHTML = this.recentErrors.map(error => `
+                    <div class="error-item">
+                        <div class="error-time">${new Date(error.timestamp).toLocaleTimeString()}</div>
+                        <div class="error-message">${this.escapeHtml(error.message)}</div>
+                        ${error.path ? `<div style="font-size: 10px; color: #718096;">${error.path}</div>` : ''}
+                    </div>
+                `).join('');
+            }
+
+            updateStats() {
+                this.elements.totalRequests.textContent = this.stats.totalRequests;
+                this.elements.errorCount.textContent = this.stats.errors;
+                this.elements.warningCount.textContent = this.stats.warnings;
+                this.elements.activeUsers.textContent = this.stats.activeUsers;
+            }
+
+            updateLogCount() {
+                this.elements.logCount.textContent = `(${this.logs.length})`;
+            }
+
+            startUptimeTimer() {
+                setInterval(() => {
+                    const now = new Date();
+                    const diff = now - this.startTime;
+                    const hours = Math.floor(diff / 3600000);
+                    const minutes = Math.floor((diff % 3600000) / 60000);
+                    const seconds = Math.floor((diff % 60000) / 1000);
+
+                    this.elements.uptime.textContent =
+                        `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                }, 1000);
+            }
+
+            filterLogs() {
+                const level = this.elements.logLevel.value;
+                const logEntries = this.elements.logsContainer.querySelectorAll('.log-entry');
+
+                const levelPriority = {
+                    debug: 0,
+                    info: 1,
+                    warning: 2,
+                    error: 3
+                };
+
+                logEntries.forEach(entry => {
+                    if (level === 'all') {
+                        entry.style.display = 'block';
+                    } else {
+                        const entryLevel = entry.classList.contains('log-error') ? 'error' :
+                                         entry.classList.contains('log-warning') ? 'warning' :
+                                         entry.classList.contains('log-info') ? 'info' : 'debug';
+
+                        if (levelPriority[entryLevel] >= levelPriority[level]) {
+                            entry.style.display = 'block';
+                        } else {
+                            entry.style.display = 'none';
+                        }
+                    }
+                });
+            }
+
+            escapeHtml(unsafe) {
+                return unsafe
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/'/g, "&#039;");
+            }
+        }
+
+        // Global functions for UI interactions
+        let dashboard;
+
+        function toggleConnection() {
+            if (dashboard.isConnected) {
+                dashboard.disconnect();
+            } else {
+                dashboard.connect();
+            }
+        }
+
+        function pauseLogs() {
+            dashboard.isPaused = !dashboard.isPaused;
+            dashboard.elements.pauseBtn.textContent = dashboard.isPaused ? 'Resume' : 'Pause';
+
+            if (dashboard.isPaused) {
+                dashboard.addSystemLog('Log streaming paused', 'info');
+            } else {
+                dashboard.addSystemLog('Log streaming resumed', 'info');
+            }
+        }
+
+        function clearLogs() {
+            dashboard.elements.logsContainer.innerHTML = '';
+            dashboard.logs = [];
+            dashboard.updateLogCount();
+            dashboard.addSystemLog('Logs cleared', 'info');
+        }
+
+        function filterLogs() {
+            dashboard.filterLogs();
+        }
+
+        // Initialize dashboard when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            dashboard = new LogsDashboard();
+        });
+
+        // Handle page visibility changes
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                // Page is hidden, optionally pause updates
+            } else {
+                // Page is visible again
+                if (dashboard && !dashboard.isConnected) {
+                    dashboard.connect();
+                }
+            }
+        });
+    </script>
+</body>
+</html>
