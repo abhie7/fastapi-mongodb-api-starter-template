@@ -1,6 +1,4 @@
 import hashlib
-import hmac
-import time
 from typing import Optional, Dict, Any
 from fastapi import Request, HTTPException, status
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -10,7 +8,7 @@ import jwt
 from jwt import PyJWTError
 
 from ..config.settings import settings
-from ..models.user import User, RefreshToken
+from ..models.user import User
 
 logger = structlog.get_logger(__name__)
 
@@ -124,7 +122,7 @@ class AuthenticationMiddleware(BaseHTTPMiddleware):
 
             # Get user from database
             user = await User.get(user_id)
-            if not user or user.status != "active":
+            if not user or not user.is_active:
                 return None
 
             # Return user context data
@@ -133,12 +131,8 @@ class AuthenticationMiddleware(BaseHTTPMiddleware):
                 "email": user.email,
                 "username": user.username,
                 "role": user.role,
-                "permissions": user.permissions,
-                "quota": {
-                    "requests_remaining": user.quota.requests_remaining,
-                    "tokens_remaining": user.quota.tokens_remaining,
-                    "is_quota_exceeded": user.quota.is_quota_exceeded
-                },
+                "is_admin": user.is_admin,
+                "is_moderator": user.is_moderator,
                 "jwt_payload": payload
             }
 
@@ -157,7 +151,7 @@ class AuthenticationMiddleware(BaseHTTPMiddleware):
 
             # Find user by API key hash
             user = await User.find_one(User.api_key_hash == api_key_hash)
-            if not user or user.status != "active":
+            if not user or not user.is_active:
                 return None
 
             # Return user context data
@@ -166,12 +160,8 @@ class AuthenticationMiddleware(BaseHTTPMiddleware):
                 "email": user.email,
                 "username": user.username,
                 "role": user.role,
-                "permissions": user.permissions,
-                "quota": {
-                    "requests_remaining": user.quota.requests_remaining,
-                    "tokens_remaining": user.quota.tokens_remaining,
-                    "is_quota_exceeded": user.quota.is_quota_exceeded
-                }
+                "is_admin": user.is_admin,
+                "is_moderator": user.is_moderator
             }
 
         except Exception as e:
