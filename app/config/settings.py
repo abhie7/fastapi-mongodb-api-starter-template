@@ -22,7 +22,7 @@ class Settings(BaseSettings):
 
     # Core App Configuration
     APP_ENV: Environment = Environment.DEV
-    APP_NAME: str = "YCW AI API"
+    APP_NAME: str = "FastAPI Starter Kit API"
     APP_VERSION: str = "1.0.0"
     API_PREFIX: str = "/v1"
 
