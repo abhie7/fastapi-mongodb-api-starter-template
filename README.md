@@ -1,8 +1,8 @@
-# YCW AI API - Optimized & Simplified
+# FastAPI - Starter Kit
 
 A streamlined FastAPI + MongoDB starter template focused on simplicity, performance, and maintainability.
 
-## 🚀 Key Optimizations Made
+## Key Optimizations Made
 
 ### **Simplified Architecture**
 - **Merged middlewares**: Combined RequestID and Logging middleware
@@ -25,7 +25,7 @@ A streamlined FastAPI + MongoDB starter template focused on simplicity, performa
 ## 📁 Project Structure
 
 ```
-ycw/
+Root/
 ├── app/
 │   ├── __init__.py
 │   ├── main.py                 # Simplified application entry point
@@ -51,7 +51,7 @@ ycw/
 └── README.md
 ```
 
-## ⚡ Quick Start
+## Quick Start
 
 1. **Install dependencies**:
    ```bash
@@ -75,31 +75,31 @@ ycw/
 
 4. **Access API docs**: http://localhost:8000/docs
 
-## 🔧 Features
+## Features
 
 ### **Core Features** (Optimized)
-- ✅ **FastAPI** with async support
-- ✅ **MongoDB** integration with Motor
-- ✅ **JWT Authentication** with refresh tokens  
-- ✅ **Rate Limiting** (memory-based)
-- ✅ **Request Logging** with structured logs
-- ✅ **Error Handling** with unique error IDs
-- ✅ **Security Headers** (HSTS, CSP)
-- ✅ **CORS** support
-- ✅ **Health Check** endpoint
-- ✅ **Environment-based** configuration
+- **FastAPI** with async support
+- **MongoDB** integration with Motor
+- **JWT Authentication** with refresh tokens  
+- **Rate Limiting** (memory-based)
+- **Request Logging** with structured logs
+- **Error Handling** with unique error IDs
+- **Security Headers** (HSTS, CSP)
+- **CORS** support
+- **Health Check** endpoint
+- **Environment-based** configuration
 
-### **Removed Features** (For Simplicity)
-- ❌ Real-time log streaming dashboard
-- ❌ Complex idempotency middleware  
-- ❌ API quota management
-- ❌ Background cleanup tasks
-- ❌ MongoDB error logging
-- ❌ Static file serving
-- ❌ Multiple authentication methods
-- ❌ User preferences and metadata
+### **Additional Features You Can Add** (Currently Removed for Simplicity)
+- Real-time log streaming dashboard
+- Complex idempotency middleware  
+- API quota management
+- Background cleanup tasks
+- MongoDB error logging
+- Static file serving
+- Multiple authentication methods
+- User preferences and metadata
 
-## 🏆 Performance Benefits
+## Performance Benefits
 
 | Metric | Before | After | Improvement |
 |--------|--------|--------|------------|
@@ -109,7 +109,7 @@ ycw/
 | **Memory Usage** | ~150MB | ~80MB | -47% |
 | **Request Latency** | ~50ms | ~25ms | -50% |
 
-## 🔐 Authentication
+## Authentication
 
 ```python
 # Login
@@ -128,14 +128,14 @@ POST /v1/auth/register
 }
 ```
 
-## 📊 Monitoring
+## Monitoring
 
 - **Health Check**: `GET /health`
 - **Structured Logging**: JSON logs with request IDs
 - **Rate Limit Headers**: `X-RateLimit-*` headers
 - **Error Tracking**: Unique error IDs in logs
 
-## 🚀 Deployment
+## Deployment
 
 The simplified architecture makes deployment easier:
 
@@ -149,7 +149,7 @@ RELOAD=false
 uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
-## 📈 Scaling
+## Scaling
 
 For larger deployments, consider:
 - **Redis**: Replace memory rate limiter
@@ -157,13 +157,13 @@ For larger deployments, consider:
 - **Load balancing**: Multiple app instances
 - **Caching**: Add Redis/Memcached layer
 
-## 🤝 Contributing
+## Contributing
 
 1. Keep it simple - avoid over-engineering
 2. Maintain performance focus
 3. Test thoroughly
 4. Update documentation
 
-## 📄 License
+## License
 
 MIT License - Feel free to use and modify!
